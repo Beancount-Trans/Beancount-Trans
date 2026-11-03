@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Beancount-Trans Ledger",
-    "description": "Connects the Beancount-Trans ledger MCP server and adds a ledger-analysis agent preset with monthly-review, insight-review and ledger-overview skills."
+    "description": "Connects the read-only Beancount-Trans ledger MCP server, adds a ledger-analysis preset and a Ledger panel with the last 30 days of journal entries plus monthly-review, spending-insight and ledger-overview questions."
   }
 }

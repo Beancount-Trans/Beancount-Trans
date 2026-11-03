@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'beancount-trans-panel',
+  id: '@beancount-trans/dsh',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -10,6 +10,8 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'beancount-ledger';
     /** Host route that returns the recent journal as JSON. */
     const JOURNAL_ROUTE = '/beancount-panel/journal';
+    /** Host route that stores the access token for the next startup. */
+    const TOKEN_ROUTE = '/beancount-panel/token';
 
     const ZH = {
       'title': '账本',
@@ -20,10 +22,19 @@ window.__ModuleLoader__.load({
       'journal.refresh': '刷新',
       'journal.empty': '最近一个月还没有记账记录。',
       'journal.error': '读取日记账失败：{error}',
-      'journal.missing': '账本 MCP 尚未连接，无法读取日记账。安装 beancount-trans-dsh 后可用。',
+      'journal.missing': '账本 MCP 尚未连接，请先在下方连接账本。',
+      'journal.outdated': '账本接口版本过旧（缺少 get_journal 工具）。请重新连接账本 MCP 后再试。',
       'journal.summary': '{count} 笔交易 · 支出 {amount}',
       'journal.truncated': '记录较多，只显示最近一部分。',
-      'journal.note': '只读查询 mcp__bct__run_bql · {start} 至 {end}',
+      'journal.note': '只读查询 mcp__bct__get_journal · {start} 至 {end}',
+      'setup.title': '连接账本',
+      'setup.body': '在 Beancount-Trans 的「个人设置 → 访问令牌」新建一个只读令牌，粘贴到这里。令牌只保存在本机（权限 600），不会上传。',
+      'setup.placeholder': 'bct_...',
+      'setup.action': '保存令牌',
+      'setup.saving': '正在保存…',
+      'setup.saved': '令牌已保存。请重启 DeepSeek Harness，重启后账本会自动连接。',
+      'setup.invalid': '请粘贴完整的 bct_ 令牌。',
+      'setup.error': '保存失败：{error}',
       'quick.title': '快捷提问',
       'quick.action': '带入新会话',
       'quick.monthly.title': '月度复盘',
@@ -52,10 +63,19 @@ window.__ModuleLoader__.load({
       'journal.refresh': 'Refresh',
       'journal.empty': 'No ledger entries in the last month.',
       'journal.error': 'Could not load the journal: {error}',
-      'journal.missing': 'The ledger MCP is not connected, so the journal cannot be read. Install beancount-trans-dsh first.',
+      'journal.missing': 'The ledger MCP is not connected. Connect the ledger below.',
+      'journal.outdated': 'The ledger API is too old (it lacks the get_journal tool). Reconnect the ledger MCP and try again.',
       'journal.summary': '{count} transactions · {amount} spent',
       'journal.truncated': 'Too many entries; only the most recent part is shown.',
-      'journal.note': 'Read-only mcp__bct__run_bql query · {start} to {end}',
+      'journal.note': 'Read-only mcp__bct__get_journal query · {start} to {end}',
+      'setup.title': 'Connect the ledger',
+      'setup.body': 'Create a read-only token under Settings → Access tokens in Beancount-Trans and paste it here. The token stays on this machine (mode 600) and is never uploaded.',
+      'setup.placeholder': 'bct_...',
+      'setup.action': 'Save token',
+      'setup.saving': 'Saving…',
+      'setup.saved': 'Token saved. Restart DeepSeek Harness; the ledger will connect on the next start.',
+      'setup.invalid': 'Paste the complete bct_ token.',
+      'setup.error': 'Could not save the token: {error}',
       'quick.title': 'Quick questions',
       'quick.action': 'Open in a new session',
       'quick.monthly.title': 'Monthly review',
@@ -346,6 +366,21 @@ window.__ModuleLoader__.load({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
       },
+      entryTags: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 6,
+        paddingLeft: 52,
+      },
+      tag: {
+        padding: '0 6px',
+        borderRadius: 6,
+        fontSize: 11,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-brand-primary)',
+        background:
+          'color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1))',
+      },
       postings: {
         margin: 0,
         padding: 0,
@@ -403,6 +438,73 @@ window.__ModuleLoader__.load({
         borderRadius: 12,
         background: 'var(--dsw-alias-bg-layer-1)',
       },
+      setup: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        padding: '16px',
+        borderRadius: 12,
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-bg-layer-1)',
+      },
+      setupTitle: { margin: 0, fontSize: 14, lineHeight: '20px', fontWeight: 600 },
+      setupBody: {
+        margin: 0,
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-secondary)',
+      },
+      setupRow: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+      setupInput: {
+        flex: '1 1 240px',
+        minWidth: 0,
+        padding: '6px 10px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-bg-base)',
+        color: 'var(--dsw-alias-label-primary)',
+        font: 'inherit',
+        fontSize: 13,
+        lineHeight: '18px',
+      },
+      setupButton: {
+        flex: 'none',
+        padding: '6px 12px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-brand-primary)',
+        background:
+          'color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1))',
+        color: 'var(--dsw-alias-brand-primary)',
+        font: 'inherit',
+        fontSize: 13,
+        lineHeight: '18px',
+        cursor: 'pointer',
+      },
+      setupButtonBusy: {
+        flex: 'none',
+        padding: '6px 12px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-secondary)',
+        font: 'inherit',
+        fontSize: 13,
+        lineHeight: '18px',
+        cursor: 'default',
+        opacity: 0.6,
+      },
+      setupSaved: {
+        margin: 0,
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-brand-primary)',
+      },
+      setupError: {
+        margin: 0,
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-primary)',
+      },
       footer: {
         paddingTop: 16,
         borderTop: '1px solid var(--dsw-alias-border-l1)',
@@ -459,6 +561,93 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Paste a personal access token once; the Host writes it for the next boot. */
+    function TokenSetup(props) {
+      const tr = props.tr;
+      const [value, setValue] = React.useState('');
+      const [phase, setPhase] = React.useState('idle');
+      const [error, setError] = React.useState('');
+
+      const submit = event => {
+        event.preventDefault();
+        const token = value.trim();
+        if (token === '') {
+          setError(tr('setup.invalid'));
+          return;
+        }
+        setPhase('saving');
+        setError('');
+        fetch(TOKEN_ROUTE, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ token }),
+        })
+          .then(response =>
+            response
+              .json()
+              .catch(() => null)
+              .then(body => ({ status: response.status, body })),
+          )
+          .then(({ status, body }) => {
+            if (!body || !body.ok) {
+              throw new Error((body && (body.error || body.code)) || 'HTTP ' + status);
+            }
+            setValue('');
+            setPhase('saved');
+          })
+          .catch(reason => {
+            setPhase('idle');
+            setError(fill(tr('setup.error'), { error: String((reason && reason.message) || reason) }));
+          });
+      };
+
+      if (phase === 'saved') {
+        return h(
+          'section',
+          { style: S.setup, 'aria-live': 'polite' },
+          h('h3', { style: S.setupTitle }, tr('setup.title')),
+          h('p', { style: S.setupSaved }, tr('setup.saved')),
+        );
+      }
+
+      return h(
+        'section',
+        { style: S.setup },
+        h('h3', { style: S.setupTitle }, tr('setup.title')),
+        h('p', { style: S.setupBody }, tr('setup.body')),
+        h(
+          'form',
+          { style: { display: 'contents' }, onSubmit: submit },
+          h(
+            'div',
+            { style: S.setupRow },
+            h('input', {
+              type: 'password',
+              name: 'token',
+              value,
+              placeholder: tr('setup.placeholder'),
+              autoComplete: 'off',
+              spellCheck: false,
+              'aria-label': tr('setup.placeholder'),
+              style: S.setupInput,
+              onChange: event => setValue(event.target.value),
+            }),
+            h(
+              'button',
+              {
+                type: 'submit',
+                disabled: phase === 'saving',
+                'aria-busy': phase === 'saving' ? 'true' : 'false',
+                style: phase === 'saving' ? S.setupButtonBusy : S.setupButton,
+              },
+              phase === 'saving' ? tr('setup.saving') : tr('setup.action'),
+            ),
+          ),
+          error ? h('p', { style: S.setupError, role: 'alert' }, error) : null,
+        ),
+      );
+    }
+
     /** The last 30 days of postings, grouped into transactions by the Host half. */
     function JournalSection(props) {
       const tr = props.tr;
@@ -512,7 +701,7 @@ window.__ModuleLoader__.load({
       const busy = state.phase === 'loading';
       const meta = data
         ? fill(tr('journal.summary'), {
-            count: data.count,
+            count: data.total === undefined ? data.count : data.total,
             amount: formatMoney(data.expense ? data.expense.amount : 0, localeId),
           })
         : '';
@@ -520,15 +709,22 @@ window.__ModuleLoader__.load({
       let content;
       if (state.phase === 'error') {
         content = h(
-          'p',
-          { style: S.journalError, role: 'status' },
-          state.code === 'missing-tool'
-            ? tr('journal.missing')
-            : fill(tr('journal.error'), { error: state.error }),
+          'div',
+          { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+          h(
+            'p',
+            { style: S.journalError, role: 'status' },
+            state.code === 'outdated-server'
+              ? tr('journal.outdated')
+              : state.code === 'missing-tool' || state.code === 'disconnected'
+                ? tr('journal.missing')
+                : fill(tr('journal.error'), { error: state.error }),
+          ),
+          state.code === 'disconnected' ? h(TokenSetup, { tr }) : null,
         );
       } else if (data === undefined) {
         content = h('p', { style: S.journalEmpty }, tr('journal.loading'));
-      } else if (data.count === 0) {
+      } else if (data.entries.length === 0) {
         content = h('p', { style: S.journalEmpty }, tr('journal.empty'));
       } else {
         content = h(
@@ -558,6 +754,15 @@ window.__ModuleLoader__.load({
                     entry.narration || '—',
                   ),
                 ),
+                entry.tags && entry.tags.length > 0
+                  ? h(
+                      'div',
+                      { style: S.entryTags },
+                      entry.tags.map(tag =>
+                        h('span', { key: tag, style: S.tag, title: tag }, '#' + tag),
+                      ),
+                    )
+                  : null,
                 h(
                   'ul',
                   { style: S.postings },
@@ -567,8 +772,8 @@ window.__ModuleLoader__.load({
                       { key: postingIndex, style: S.posting },
                       h(
                         'span',
-                        { style: S.postingAccount, title: posting.path },
-                        posting.account,
+                        { style: S.postingAccount, title: posting.account },
+                        posting.display || posting.account,
                       ),
                       h('span', { style: S.postingAmount }, posting.amount),
                     ),

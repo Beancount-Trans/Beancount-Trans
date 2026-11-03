@@ -1,24 +1,54 @@
 {
-  "name": "beancount-trans-dsh",
+  "name": "@beancount-trans/dsh",
   "version": "0.1.0",
-  "private": true,
+  "description": "DeepSeek Harness bundle for Beancount-Trans: a read-only ledger MCP connection, a ledger-analysis agent preset, and a Ledger panel with the last 30 days of journal entries.",
   "type": "module",
-  "description": "DeepSeek Harness bundle: connect the Beancount-Trans ledger MCP server and add a ledger-analysis agent preset.",
+  "license": "MIT",
+  "author": "Beancount-Trans",
+  "homepage": "https://trans.dhr2333.cn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Beancount-Trans/Beancount-Trans.git",
+    "directory": "dsh-plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/Beancount-Trans/Beancount-Trans/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "beancount",
+    "ledger",
+    "mcp"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
+    "index.js",
+    "client.js",
     "cordis.patch.yml",
+    "skills",
     "locale/*.json",
     "icon.svg",
-    "skills",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
     }
   }
 }

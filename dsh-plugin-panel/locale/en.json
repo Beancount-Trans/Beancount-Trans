@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Ledger Panel",
-    "description": "Adds a Ledger entry to the left sidebar with the last 30 days of journal entries, monthly-review, spending-insight and ledger-overview questions that open in a new session."
-  }
-}

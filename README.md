@@ -26,6 +26,8 @@
 2. 上传账单进行解析。
 3. 查看并分析财务报表。
 
+在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 中使用时，在「插件 → 添加插件」安装 `@beancount-trans/dsh`，即可获得账本查询工具、账本分析预设与日记账面板；令牌在面板内粘贴一次即可，详见 [接入 AI 客户端](https://trans.dhr2333.cn/docs/%E6%93%8D%E4%BD%9C%E6%8C%87%E5%8D%97/connect-ai-client)。
+
 快速入门教程：[快速入门 | Beancount-Trans](https://trans.dhr2333.cn/docs/%E6%95%99%E7%A8%8B/quick-start)
 
 ### 自托管用户
