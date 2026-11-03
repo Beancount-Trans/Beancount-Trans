@@ -1,9 +1,9 @@
 {
   "name": "beancount-trans-panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "DeepSeek Harness bundle: adds a Ledger entry to the left sidebar with quick-start ledger questions that open in a new session.",
+  "description": "DeepSeek Harness bundle: adds a Ledger panel with the last 30 days of journal entries and quick-start ledger questions that open in a new session.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

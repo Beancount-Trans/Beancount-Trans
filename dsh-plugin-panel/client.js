@@ -8,11 +8,22 @@ window.__ModuleLoader__.load({
     const NS = 'beancount-panel';
     /** One id addresses both the sidebar row and the main panel. */
     const PANEL_ID = 'beancount-ledger';
+    /** Host route that returns the recent journal as JSON. */
+    const JOURNAL_ROUTE = '/beancount-panel/journal';
 
     const ZH = {
       'title': '账本',
       'subtitle': 'Beancount-Trans · 只读账本',
       'intro': '把下面的问题带入新会话，回答只基于 MCP 工具返回的真实账本数据。',
+      'journal.title': '最近一个月日记账',
+      'journal.loading': '正在读取最近的日记账…',
+      'journal.refresh': '刷新',
+      'journal.empty': '最近一个月还没有记账记录。',
+      'journal.error': '读取日记账失败：{error}',
+      'journal.missing': '账本 MCP 尚未连接，无法读取日记账。安装 beancount-trans-dsh 后可用。',
+      'journal.summary': '{count} 笔交易 · 支出 {amount}',
+      'journal.truncated': '记录较多，只显示最近一部分。',
+      'journal.note': '只读查询 mcp__bct__run_bql · {start} 至 {end}',
       'quick.title': '快捷提问',
       'quick.action': '带入新会话',
       'quick.monthly.title': '月度复盘',
@@ -36,6 +47,15 @@ window.__ModuleLoader__.load({
       'title': 'Ledger',
       'subtitle': 'Beancount-Trans · read-only ledger',
       'intro': 'Send one of these questions into a new session; answers are grounded only in the ledger data returned by the MCP tools.',
+      'journal.title': 'Last 30 days journal',
+      'journal.loading': 'Loading the recent journal…',
+      'journal.refresh': 'Refresh',
+      'journal.empty': 'No ledger entries in the last month.',
+      'journal.error': 'Could not load the journal: {error}',
+      'journal.missing': 'The ledger MCP is not connected, so the journal cannot be read. Install beancount-trans-dsh first.',
+      'journal.summary': '{count} transactions · {amount} spent',
+      'journal.truncated': 'Too many entries; only the most recent part is shown.',
+      'journal.note': 'Read-only mcp__bct__run_bql query · {start} to {end}',
       'quick.title': 'Quick questions',
       'quick.action': 'Open in a new session',
       'quick.monthly.title': 'Monthly review',
@@ -233,6 +253,156 @@ window.__ModuleLoader__.load({
         lineHeight: '18px',
         color: 'var(--dsw-alias-label-secondary)',
       },
+      journalHead: {
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 12,
+        flexWrap: 'wrap',
+      },
+      journalHeadLeft: { display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
+      journalMeta: {
+        fontSize: 12,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-label-secondary)',
+        fontVariantNumeric: 'tabular-nums',
+      },
+      journalRefresh: {
+        padding: '4px 10px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-secondary)',
+        font: 'inherit',
+        fontSize: 12,
+        lineHeight: '18px',
+        cursor: 'pointer',
+      },
+      journalRefreshHover: {
+        padding: '4px 10px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-brand-primary)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-brand-primary)',
+        font: 'inherit',
+        fontSize: 12,
+        lineHeight: '18px',
+        cursor: 'pointer',
+      },
+      journalRefreshBusy: {
+        padding: '4px 10px',
+        borderRadius: 8,
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'transparent',
+        color: 'var(--dsw-alias-label-secondary)',
+        font: 'inherit',
+        fontSize: 12,
+        lineHeight: '18px',
+        cursor: 'default',
+        opacity: 0.6,
+      },
+      journalList: {
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: 12,
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-bg-layer-1)',
+        overflow: 'hidden',
+      },
+      entry: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        padding: '12px 14px',
+        borderTop: '1px solid var(--dsw-alias-border-l1)',
+      },
+      entryFirst: { display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px' },
+      entryHead: { display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 },
+      entryDate: {
+        flex: 'none',
+        width: 42,
+        fontSize: 12,
+        lineHeight: '18px',
+        fontVariantNumeric: 'tabular-nums',
+        color: 'var(--dsw-alias-label-secondary)',
+      },
+      entryPayee: {
+        flex: '0 1 auto',
+        minWidth: 0,
+        fontSize: 13,
+        lineHeight: '20px',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      },
+      entryNarration: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-secondary)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      },
+      postings: {
+        margin: 0,
+        padding: 0,
+        paddingLeft: 52,
+        listStyle: 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+      },
+      posting: {
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 16,
+      },
+      postingAccount: {
+        minWidth: 0,
+        fontSize: 12,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-label-secondary)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      },
+      postingAmount: {
+        flex: 'none',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: 12,
+        lineHeight: '18px',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
+      },
+      journalNote: {
+        margin: 0,
+        fontSize: 12,
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-label-secondary)',
+      },
+      journalEmpty: {
+        margin: 0,
+        padding: '18px 14px',
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-secondary)',
+        border: '1px dashed var(--dsw-alias-border-l1)',
+        borderRadius: 12,
+      },
+      journalError: {
+        margin: 0,
+        padding: '14px',
+        fontSize: 13,
+        lineHeight: '20px',
+        color: 'var(--dsw-alias-label-primary)',
+        border: '1px solid var(--dsw-alias-border-l1)',
+        borderRadius: 12,
+        background: 'var(--dsw-alias-bg-layer-1)',
+      },
       footer: {
         paddingTop: 16,
         borderTop: '1px solid var(--dsw-alias-border-l1)',
@@ -270,6 +440,188 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /** Replace `{name}` placeholders without depending on locale formatting. */
+    function fill(template, values) {
+      return template.replace(/\{(\w+)\}/g, (match, key) =>
+        values[key] === undefined ? match : String(values[key]),
+      );
+    }
+
+    function formatMoney(amount, localeId) {
+      try {
+        return new Intl.NumberFormat(localeId || undefined, {
+          style: 'currency',
+          currency: 'CNY',
+          maximumFractionDigits: 2,
+        }).format(amount);
+      } catch {
+        return amount + ' CNY';
+      }
+    }
+
+    /** The last 30 days of postings, grouped into transactions by the Host half. */
+    function JournalSection(props) {
+      const tr = props.tr;
+      const localeId = props.localeId;
+      const [state, setState] = React.useState({ phase: 'loading' });
+      const [reload, setReload] = React.useState(0);
+      const [hover, setHover] = React.useState(false);
+
+      React.useEffect(() => {
+        const controller = new AbortController();
+        let alive = true;
+        setState(previous => ({ phase: 'loading', data: previous.data }));
+        fetch(JOURNAL_ROUTE + '?days=30', {
+          signal: controller.signal,
+          cache: 'no-store',
+          headers: { accept: 'application/json' },
+        })
+          .then(response =>
+            response
+              .json()
+              .then(body => ({ status: response.status, body }))
+              .catch(() => ({ status: response.status, body: null })),
+          )
+          .then(({ status, body }) => {
+            if (!alive) return;
+            if (body && body.ok && Array.isArray(body.entries)) {
+              setState({ phase: 'ready', data: body });
+              return;
+            }
+            setState({
+              phase: 'error',
+              code: body && body.code,
+              error: (body && body.error) || 'HTTP ' + status,
+            });
+          })
+          .catch(error => {
+            if (!alive || (error && error.name === 'AbortError')) return;
+            setState({
+              phase: 'error',
+              code: 'network',
+              error: String((error && error.message) || error),
+            });
+          });
+        return () => {
+          alive = false;
+          controller.abort();
+        };
+      }, [reload]);
+
+      const data = state.data;
+      const busy = state.phase === 'loading';
+      const meta = data
+        ? fill(tr('journal.summary'), {
+            count: data.count,
+            amount: formatMoney(data.expense ? data.expense.amount : 0, localeId),
+          })
+        : '';
+
+      let content;
+      if (state.phase === 'error') {
+        content = h(
+          'p',
+          { style: S.journalError, role: 'status' },
+          state.code === 'missing-tool'
+            ? tr('journal.missing')
+            : fill(tr('journal.error'), { error: state.error }),
+        );
+      } else if (data === undefined) {
+        content = h('p', { style: S.journalEmpty }, tr('journal.loading'));
+      } else if (data.count === 0) {
+        content = h('p', { style: S.journalEmpty }, tr('journal.empty'));
+      } else {
+        content = h(
+          'div',
+          { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+          h(
+            'div',
+            { style: S.journalList },
+            data.entries.map((entry, index) =>
+              h(
+                'article',
+                { key: entry.id + ':' + index, style: index === 0 ? S.entryFirst : S.entry },
+                h(
+                  'div',
+                  { style: S.entryHead },
+                  h(
+                    'time',
+                    { style: S.entryDate, dateTime: entry.date, title: entry.date },
+                    entry.date.slice(5),
+                  ),
+                  entry.payee
+                    ? h('span', { style: S.entryPayee, title: entry.payee }, entry.payee)
+                    : null,
+                  h(
+                    'span',
+                    { style: S.entryNarration, title: entry.narration },
+                    entry.narration || '—',
+                  ),
+                ),
+                h(
+                  'ul',
+                  { style: S.postings },
+                  entry.postings.map((posting, postingIndex) =>
+                    h(
+                      'li',
+                      { key: postingIndex, style: S.posting },
+                      h(
+                        'span',
+                        { style: S.postingAccount, title: posting.path },
+                        posting.account,
+                      ),
+                      h('span', { style: S.postingAmount }, posting.amount),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          data.truncated
+            ? h('p', { style: S.journalNote }, tr('journal.truncated'))
+            : null,
+          h(
+            'p',
+            { style: S.journalNote },
+            fill(tr('journal.note'), { start: data.start, end: data.end }),
+          ),
+        );
+      }
+
+      return h(
+        'section',
+        { style: S.section, 'aria-labelledby': 'beancount-panel-journal' },
+        h(
+          'div',
+          { style: S.journalHead },
+          h(
+            'div',
+            { style: S.journalHeadLeft },
+            h(
+              'h2',
+              { id: 'beancount-panel-journal', style: S.sectionTitle },
+              tr('journal.title'),
+            ),
+            meta ? h('span', { style: S.journalMeta }, meta) : null,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              disabled: busy,
+              'aria-busy': busy ? 'true' : 'false',
+              style: busy ? S.journalRefreshBusy : hover ? S.journalRefreshHover : S.journalRefresh,
+              onMouseEnter: () => setHover(true),
+              onMouseLeave: () => setHover(false),
+              onClick: () => setReload(value => value + 1),
+            },
+            tr('journal.refresh'),
+          ),
+        ),
+        content,
+      );
+    }
+
     return {
       inject: ['slots', 'locale', 'uiWorkspace'],
       apply(ctx) {
@@ -281,8 +633,9 @@ window.__ModuleLoader__.load({
         const readLocale = () => locale.getLocale();
 
         function LedgerPanel() {
-          React.useSyncExternalStore(subscribeLocale, readLocale);
+          const localeSnapshot = React.useSyncExternalStore(subscribeLocale, readLocale);
           const tr = locale.bind(NS);
+          const localeId = localeSnapshot && localeSnapshot.active;
           const openPrompt = prompt => {
             uiWorkspace.startSession(undefined, { prompt, whenDraftExists: 'keep' });
           };
@@ -330,6 +683,7 @@ window.__ModuleLoader__.load({
                 ),
               ),
               h('p', { style: S.intro }, tr('intro')),
+              h(JournalSection, { tr, localeId }),
               h(
                 'section',
                 { style: S.section, 'aria-labelledby': 'beancount-panel-quick' },
