@@ -21,6 +21,10 @@ const JOURNAL_TOOL = 'mcp__bct__get_journal';
 const PAGE_SIZE = 500;
 /** Upper bound on pages merged into one panel response (500 × 3 transactions). */
 const MAX_PAGES = 3;
+/** How many recent transactions the panel falls back to when the last month is empty. */
+const FALLBACK_LIMIT = 10;
+/** How many 366-day windows the fallback walks back through (about 20 years). */
+const FALLBACK_MAX_WINDOWS = 20;
 /** Per-call timeout; the MCP entry allows 30 s. */
 const CALL_TIMEOUT_MS = 25000;
 /** Largest token request body accepted, in characters. */
@@ -94,8 +98,8 @@ function structuredPayload(value) {
 }
 
 /** One `get_journal` page. */
-async function fetchPage(tool, start, end, offset) {
-  const argumentsValue = { start, end, limit: PAGE_SIZE, offset };
+async function fetchPage(tool, start, end, offset, limit = PAGE_SIZE) {
+  const argumentsValue = { start, end, limit, offset };
   const value = await tool.execute(argumentsValue, {
     callId: 'beancount-panel-journal',
     rootCallId: 'beancount-panel-journal',
@@ -153,6 +157,36 @@ function expenseTotal(entries) {
   return Math.round(total * 100) / 100;
 }
 
+/** A stable identity for one transaction across adjacent fallback windows. */
+function entryKey(entry) {
+  return [entry.id, entry.date, entry.payee, entry.narration].join('\u0000');
+}
+
+/** Walk backwards from today until `FALLBACK_LIMIT` transactions are collected.
+ *
+ * `get_journal` needs a bounded date range, so the fallback scans 366-day windows
+ * from the current month backwards. Within one window the tool returns newest
+ * first, which keeps the collected list globally newest first.
+ */
+async function latestEntries(tool, today) {
+  const collected = [];
+  const seen = new Set();
+  let end = today;
+  for (let window = 0; window < FALLBACK_MAX_WINDOWS; window += 1) {
+    const start = addDays(end, -365);
+    const payload = await fetchPage(tool, start, end, 0, FALLBACK_LIMIT);
+    for (const entry of payload.entries) {
+      const key = entryKey(entry);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      collected.push(entry);
+      if (collected.length >= FALLBACK_LIMIT) return collected;
+    }
+    end = addDays(start, -1);
+  }
+  return collected;
+}
+
 /** Answer one panel request with a JSON result. */
 async function journalPayload(ctx, url) {
   const tool = ctx.tools.get(JOURNAL_TOOL);
@@ -185,10 +219,33 @@ async function journalPayload(ctx, url) {
   }
 
   const normalized = entries.map(normalizeEntry);
+  if (normalized.length === 0) {
+    const fallbackEntries = (await latestEntries(tool, end)).map(normalizeEntry);
+    const fallbackStart = fallbackEntries.at(-1)?.date ?? start;
+    const fallbackEnd = fallbackEntries[0]?.date ?? end;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        fallback: true,
+        start: fallbackStart,
+        end: fallbackEnd,
+        count: fallbackEntries.length,
+        total: fallbackEntries.length,
+        postings: fallbackEntries.reduce((sum, entry) => sum + entry.postings.length, 0),
+        truncated: false,
+        entries: fallbackEntries,
+        expense: { amount: expenseTotal(fallbackEntries), currency: 'CNY' },
+        generatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
   return {
     status: 200,
     body: {
       ok: true,
+      fallback: false,
       start,
       end,
       count: normalized.length,

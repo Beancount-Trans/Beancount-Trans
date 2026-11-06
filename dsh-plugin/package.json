@@ -1,6 +1,6 @@
 {
   "name": "@beancount-trans/dsh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness bundle for Beancount-Trans: a read-only ledger MCP connection, a ledger-analysis agent preset, and a Ledger panel with the last 30 days of journal entries.",
   "type": "module",
   "license": "MIT",

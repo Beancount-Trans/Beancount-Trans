@@ -21,12 +21,16 @@ window.__ModuleLoader__.load({
       'journal.loading': '正在读取最近的日记账…',
       'journal.refresh': '刷新',
       'journal.empty': '最近一个月还没有记账记录。',
+      'journal.emptyAll': '账本里还没有记账记录。',
       'journal.error': '读取日记账失败：{error}',
       'journal.missing': '账本 MCP 尚未连接，请先在下方连接账本。',
       'journal.outdated': '账本接口版本过旧（缺少 get_journal 工具）。请重新连接账本 MCP 后再试。',
       'journal.summary': '{count} 笔交易 · 支出 {amount}',
       'journal.truncated': '记录较多，只显示最近一部分。',
       'journal.note': '只读查询 mcp__bct__get_journal · {start} 至 {end}',
+      'journal.titleFallback': '最近 {count} 条日记账',
+      'journal.titleAll': '账本日记账',
+      'journal.fallbackNote': '最近一个月没有记录，显示账本最近 {count} 条 · {start} 至 {end}',
       'setup.title': '连接账本',
       'setup.body': '在 Beancount-Trans 的「个人设置 → 访问令牌」新建一个只读令牌，粘贴到这里。令牌只保存在本机（权限 600），不会上传。',
       'setup.placeholder': 'bct_...',
@@ -62,12 +66,16 @@ window.__ModuleLoader__.load({
       'journal.loading': 'Loading the recent journal…',
       'journal.refresh': 'Refresh',
       'journal.empty': 'No ledger entries in the last month.',
+      'journal.emptyAll': 'No ledger entries yet.',
       'journal.error': 'Could not load the journal: {error}',
       'journal.missing': 'The ledger MCP is not connected. Connect the ledger below.',
       'journal.outdated': 'The ledger API is too old (it lacks the get_journal tool). Reconnect the ledger MCP and try again.',
       'journal.summary': '{count} transactions · {amount} spent',
       'journal.truncated': 'Too many entries; only the most recent part is shown.',
       'journal.note': 'Read-only mcp__bct__get_journal query · {start} to {end}',
+      'journal.titleFallback': 'Latest {count} journal entries',
+      'journal.titleAll': 'Ledger journal',
+      'journal.fallbackNote': 'No entries in the last month; showing the latest {count} · {start} to {end}',
       'setup.title': 'Connect the ledger',
       'setup.body': 'Create a read-only token under Settings → Access tokens in Beancount-Trans and paste it here. The token stays on this machine (mode 600) and is never uploaded.',
       'setup.placeholder': 'bct_...',
@@ -705,6 +713,12 @@ window.__ModuleLoader__.load({
             amount: formatMoney(data.expense ? data.expense.amount : 0, localeId),
           })
         : '';
+      const journalTitle =
+        data && data.fallback
+          ? data.count > 0
+            ? fill(tr('journal.titleFallback'), { count: data.count })
+            : tr('journal.titleAll')
+          : tr('journal.title');
 
       let content;
       if (state.phase === 'error') {
@@ -725,7 +739,11 @@ window.__ModuleLoader__.load({
       } else if (data === undefined) {
         content = h('p', { style: S.journalEmpty }, tr('journal.loading'));
       } else if (data.entries.length === 0) {
-        content = h('p', { style: S.journalEmpty }, tr('journal.empty'));
+        content = h(
+          'p',
+          { style: S.journalEmpty },
+          data.fallback ? tr('journal.emptyAll') : tr('journal.empty'),
+        );
       } else {
         content = h(
           'div',
@@ -788,7 +806,13 @@ window.__ModuleLoader__.load({
           h(
             'p',
             { style: S.journalNote },
-            fill(tr('journal.note'), { start: data.start, end: data.end }),
+            data.fallback
+              ? fill(tr('journal.fallbackNote'), {
+                  count: data.count,
+                  start: data.start,
+                  end: data.end,
+                })
+              : fill(tr('journal.note'), { start: data.start, end: data.end }),
           ),
         );
       }
@@ -805,7 +829,7 @@ window.__ModuleLoader__.load({
             h(
               'h2',
               { id: 'beancount-panel-journal', style: S.sectionTitle },
-              tr('journal.title'),
+              journalTitle,
             ),
             meta ? h('span', { style: S.journalMeta }, meta) : null,
           ),
