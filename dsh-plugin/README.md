@@ -45,7 +45,7 @@ plugin_manager install_bundle target="@beancount-trans/dsh"
 
 - **预设**：新建会话时选择「Beancount-Trans 账本」。技能为 `ledger-overview`、`monthly-review`、`insight-review`；BQL 语法、账户目录和标签目录始终由 MCP 资源提供。
 - **面板**：点击左侧栏账本图标。日记账来自 `mcp__bct__get_journal`，按日期倒序，每笔交易列出账户与金额；右上角「刷新」重新读取。三个快捷提问会把提示词预填到新会话输入框，不会自动发送。
-- **最近一个月没有记录时**：面板自动回退到账本最近 10 条日记账，标题会显示实际条数，说明行标注「最近一个月没有记录」。
+- **最近一个月没有条目时**：面板自动回退到账本最近 10 条日记账，标题会显示实际条数，说明行标注「最近一个月没有条目」。
 - 面板只读；HTTP 路由复用 Web GUI 的浏览器会话校验，未带会话 Cookie 的请求返回 401。
 
 ## 组成
